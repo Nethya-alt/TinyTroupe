@@ -51,11 +51,35 @@ def pretty_print_config(config):
             print(f"{key} = {value}")
         print()
 
+def pretty_print_datetime():
+    from datetime import datetime
+    from datetime import timezone
+    now = datetime.now()
+    now_utc = now.astimezone(timezone.utc)
+    print(f"Current date and time (local): {now.strftime('%Y-%m-%d %H:%M:%S')}")
+    print(f"Current date and time (UTC):   {now_utc.strftime('%Y-%m-%d %H:%M:%S')}")
+
+def pretty_print_tinytroupe_version():
+    try:
+        import importlib.metadata
+        version = importlib.metadata.version("tinytroupe")
+    except Exception:
+         version = "unknown"
+    print(f"TinyTroupe version: {version}")
+
 def start_logger(config: configparser.ConfigParser):
     # create logger
     logger = logging.getLogger("tinytroupe")
     log_level = config['Logging'].get('LOGLEVEL', 'INFO').upper()
     logger.setLevel(level=log_level)
+
+    # Clear any existing handlers to prevent duplicates
+    # This is especially important in Jupyter notebooks where modules get reloaded
+    for handler in logger.handlers[:]:
+        logger.removeHandler(handler)
+    
+    # Prevent propagation to avoid duplicate messages from parent loggers
+    logger.propagate = False
 
     # create console handler and set level to debug
     ch = logging.StreamHandler()
@@ -69,3 +93,16 @@ def start_logger(config: configparser.ConfigParser):
 
     # add ch to logger
     logger.addHandler(ch)
+
+def set_loglevel(log_level):
+    """
+    Sets the log level for the TinyTroupe logger.
+    Args:
+        log_level (str): The log level to set (e.g., 'DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL').
+    """
+    logger = logging.getLogger("tinytroupe")
+    logger.setLevel(level=log_level)
+    
+    # Also update all handlers to the new log level
+    for handler in logger.handlers:
+        handler.setLevel(log_level)
